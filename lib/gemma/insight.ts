@@ -1,5 +1,5 @@
 import type { AiInsight, MedicalReport } from "@/lib/types";
-import { suggestionsForConcepts } from "@/lib/medicines";
+import { isNsaid, suggestionsForConcepts } from "@/lib/medicines";
 import { matchConcepts } from "./concepts";
 
 /**
@@ -194,10 +194,19 @@ export function buildInsight(input: InsightInput): AiInsight {
     for (const test of concept.tests ?? []) tests.add(test);
   }
 
+  // Dengue arrives every monsoon here, and an NSAID given while platelets are
+  // falling is the classic avoidable harm. So long as dengue is anywhere in the
+  // differential the suggester must not offer one — otherwise the panel would
+  // contradict the very note sitting beside it telling the doctor to avoid them.
+  // Derived from the differential rather than flagged per rule, so any dengue
+  // rule added later is covered without anyone remembering to opt in.
+  const dengueSuspected = differentials.some((d) => /dengue/i.test(d.condition));
   const suggestedMedicines = [
     ...analysed.flatMap((r) => r.analysis?.suggestedMedicines ?? []),
     ...suggestionsForConcepts(conceptIds),
-  ].slice(0, 4);
+  ]
+    .filter((medicine) => !dengueSuspected || !isNsaid(medicine))
+    .slice(0, 4);
 
   return {
     differentials: differentials.slice(0, 4),

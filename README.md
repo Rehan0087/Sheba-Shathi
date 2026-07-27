@@ -11,9 +11,11 @@ pnpm install
 pnpm dev
 ```
 
-For a one-command launch, use `run.bat` on Windows or `./run.sh` on macOS/Linux. The runner installs dependencies if needed and starts the app on `http://localhost:3100`.
+That serves the app on `http://localhost:3000`.
 
-Open `http://localhost:3000`. The sign-in screen includes one-click demo accounts:
+For a one-command launch, use `run.bat` on Windows or `./run.sh` on macOS/Linux. The runner installs dependencies if needed and serves on `http://localhost:3100` instead, so it will not collide with a dev server you already have on 3000.
+
+The sign-in screen includes one-click demo accounts:
 
 - Patient: Rahim Uddin (`rahim@example.com`)
 - Doctor: Farhana Rahman (`farhana@example.com`)
@@ -46,6 +48,10 @@ The mock API uses REST-shaped endpoints under `/api`. MSW intercepts those reque
 6. `/prescriptions/[id]` renders the signed record and generates a printable PDF in the browser.
 
 AI output is always marked as model-generated or fallback rules. Suggestions never become patient-facing treatment until a doctor writes them into a prescription.
+
+Two clinical rules are enforced in the rule engine rather than left to the prompt: a symptom the patient explicitly denies ("জ্বর নেই") is not counted as present, and no NSAID is suggested while dengue is anywhere in the differential.
+
+The PDF export uses the standard PDF fonts, which cover Latin only. A Bangla field is therefore marked as such in the PDF and stays readable in the app, rather than being silently dropped from the printed record.
 
 ## Checks
 

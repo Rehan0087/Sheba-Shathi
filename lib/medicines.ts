@@ -200,6 +200,19 @@ const SUGGESTIONS_BY_CONCEPT: Record<string, SuggestedMedicine[]> = {
   ],
 };
 
+/**
+ * NSAIDs in the formulary, by generic name.
+ *
+ * Held as a class rather than a single drug because the contraindication that
+ * matters here is class-wide: in dengue any NSAID raises the bleeding risk as
+ * platelets fall, not just whichever one the suggester happened to reach for.
+ */
+const NSAID_NAMES = new Set(["ibuprofen", "diclofenac", "aspirin", "naproxen"]);
+
+export function isNsaid(medicine: { name: string }): boolean {
+  return NSAID_NAMES.has(medicine.name.trim().toLowerCase());
+}
+
 export function suggestionsForConcepts(conceptIds: string[]): SuggestedMedicine[] {
   const out: SuggestedMedicine[] = [];
   const seen = new Set<string>();

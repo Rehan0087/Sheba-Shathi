@@ -4,6 +4,27 @@ import type { Prescription } from "@/lib/types";
 /** Small, dependency-free prescription export. The standard PDF font keeps the
  * document printable everywhere; the clinical record remains available in the
  * app for Bangla text. */
+
+/**
+ * Characters the standard PDF fonts can actually draw (WinAnsi: ASCII, Latin-1,
+ * and the handful of punctuation marks Windows put in the 0x80–0x9F gap).
+ */
+const WIN_ANSI = /[^\x20-\x7E\xA0-\xFF–—‘’“”‚„†‡•…‰‹›ŒœŠšŸŽžƒˆ˜€™]/g;
+
+/**
+ * Bangla is the default locale, so a diagnosis written here is very often Bangla
+ * — and `drawText` throws outright on the first glyph Helvetica cannot encode,
+ * which turned every such download into a generic error toast. Embedding a
+ * Bengali face would mean shipping a megabyte of font and a fontkit dependency,
+ * so the export stays Latin and says plainly where the original is instead.
+ * A prescription that silently loses its diagnosis is far worse than one that
+ * points the reader back to the record.
+ */
+function safe(text: string): string {
+  const cleaned = text.replace(WIN_ANSI, "").replace(/\s+/g, " ").trim();
+  if (cleaned.length > 0) return cleaned;
+  return text.trim().length > 0 ? "[Bangla text - see the record in the app]" : "";
+}
 export async function prescriptionPdf(prescription: Prescription): Promise<Blob> {
   const pdf = await PDFDocument.create();
   const page = pdf.addPage([595, 842]);
@@ -11,8 +32,10 @@ export async function prescriptionPdf(prescription: Prescription): Promise<Blob>
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
   const ink = rgb(0.08, 0.12, 0.16);
   let y = 790;
-  const line = (text: string, size = 10, font = regular, color = ink) => { page.drawText(text.slice(0, 100), { x: 48, y, size, font, color }); y -= size + 7; };
-  const wrapped = (text: string, size = 10, font = regular) => { for (const part of text.match(/.{1,88}(?:\s|$)/g) ?? [text]) line(part.trim(), size, font); };
+  const line = (text: string, size = 10, font = regular, color = ink) => { page.drawText(safe(text).slice(0, 100), { x: 48, y, size, font, color }); y -= size + 7; };
+  // Sanitised before wrapping, so a Bangla field collapses to one marker line
+  // rather than one per wrapped chunk.
+  const wrapped = (text: string, size = 10, font = regular) => { const clean = safe(text); for (const part of clean.match(/.{1,88}(?:\s|$)/g) ?? [clean]) line(part.trim(), size, font); };
   line("SHEBA SHATHI", 22, bold, rgb(0.03, 0.4, 0.42));
   line("Digital prescription", 10, regular, rgb(0.35, 0.38, 0.4)); y -= 12;
   page.drawLine({ start: { x: 48, y }, end: { x: 547, y }, thickness: 1, color: rgb(0.8, 0.83, 0.83) }); y -= 25;

@@ -210,10 +210,43 @@ export function conceptById(id: string): SymptomConcept | undefined {
   return SYMPTOM_CONCEPTS.find((c) => c.id === id);
 }
 
+/** Where one clause stops and the next begins, so a negation cannot leak across. */
+const CLAUSE_BREAK = /[,;।\n]|\band\b|\bbut\b|আর |এবং |কিন্তু /;
+
+/** Bangla negates after the symptom ("জ্বর নেই"); English negates before it ("no fever"). */
+const NEGATED_AFTER = /নেই|নাই|হয়নি|হয় নি|নয়/;
+const NEGATED_BEFORE = /\b(?:no|not|without|denies|denied|never)\b(?:\s+\S+){0,2}\s*$/;
+
+/**
+ * Whether this mention of a symptom is the patient ruling it out.
+ *
+ * "দুই দিন ধরে হালকা গলা ব্যথা, জ্বর নেই" says plainly that there is no fever,
+ * yet a bare substring search finds "জ্বর" and reports it — which inflates the
+ * symptom list and can push the severity score a step higher. Each window stops
+ * at the nearest clause break so that "জ্বর, কাশি নেই" negates only the cough.
+ */
+function isNegated(haystack: string, at: number, length: number): boolean {
+  const after = haystack.slice(at + length, at + length + 20).split(CLAUSE_BREAK)[0];
+  if (NEGATED_AFTER.test(after)) return true;
+
+  const beforeParts = haystack.slice(Math.max(0, at - 28), at).split(CLAUSE_BREAK);
+  return NEGATED_BEFORE.test(beforeParts[beforeParts.length - 1]);
+}
+
+/** True when the text mentions the keyword at least once without negating it. */
+function mentioned(haystack: string, keyword: string): boolean {
+  for (let from = 0; ; ) {
+    const at = haystack.indexOf(keyword, from);
+    if (at === -1) return false;
+    if (!isNegated(haystack, at, keyword.length)) return true;
+    from = at + keyword.length;
+  }
+}
+
 /**
  * Match a free-text description plus any explicitly picked symptom tags.
  * Explicit tags always win — the patient ticking "chest pain" counts even if
- * their prose never used the phrase.
+ * their prose never used the phrase, and a tick outranks a negation in prose.
  */
 export function matchConcepts(description: string, symptomIds: string[] = []): SymptomConcept[] {
   const haystack = description.toLowerCase();
@@ -224,7 +257,8 @@ export function matchConcepts(description: string, symptomIds: string[] = []): S
     if (concept) matched.set(concept.id, concept);
   }
   for (const concept of SYMPTOM_CONCEPTS) {
-    if (concept.keywords.some((k) => haystack.includes(k))) matched.set(concept.id, concept);
+    if (matched.has(concept.id)) continue;
+    if (concept.keywords.some((k) => mentioned(haystack, k))) matched.set(concept.id, concept);
   }
   return [...matched.values()];
 }
