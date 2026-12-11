@@ -233,7 +233,9 @@ export function suggestionsForConcepts(conceptIds: string[]): SuggestedMedicine[
  * names the drug class, so this assists the doctor rather than replacing them.
  */
 export function conflictsWithAllergies(medicine: Medicine, allergies: string[]): boolean {
-  const name = medicine.name.toLowerCase();
+  const name = medicine.name.toLowerCase().trim();
+  // An empty name is "contained" in every allergy string; a blank row conflicts with nothing.
+  if (!name) return false;
   return allergies.some((allergy) => {
     const a = allergy.toLowerCase().trim();
     if (!a) return false;

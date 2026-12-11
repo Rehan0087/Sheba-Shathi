@@ -10,7 +10,7 @@ import { StatusBadge } from "@/components/status-badge";
 import { useTriage } from "@/hooks/queries";
 import { fill } from "@/lib/i18n";
 import { useT } from "@/lib/i18n/provider";
-import { severityTone } from "@/lib/status";
+import { confidenceBand, severityTone } from "@/lib/status";
 import { cn } from "@/lib/utils";
 
 export default function TriageResultPage() {
@@ -59,6 +59,11 @@ export default function TriageResultPage() {
                   {isEmergency ? t.triage.emergencyTitle : isHomeCare ? t.triage.homeCareTitle : t.triage.seeDoctorTitle}
                 </h2>
                 <p className="leading-relaxed text-muted-foreground">{assessment.summary}</p>
+                {isEmergency ? (
+                  <p className="font-medium text-critical">{t.triage.emergencyBody}</p>
+                ) : !isHomeCare ? (
+                  <p className="text-sm">{t.triage.seeDoctorIntro}</p>
+                ) : null}
               </div>
             </div>
             {isEmergency ? (
@@ -104,13 +109,14 @@ export default function TriageResultPage() {
 
           <section className="rounded-xl border border-border bg-card p-5">
             <h2 className="font-heading text-lg font-semibold">{t.triage.whatWeUnderstood}</h2>
-            <p className="mt-3 text-sm leading-relaxed">{assessment.intake.description}</p>
+            <p className="mt-3 text-xs font-medium text-muted-foreground">{t.triage.yourWords}</p>
+            <blockquote className="mt-1 border-l-2 border-border pl-3 text-sm leading-relaxed">{assessment.intake.description}</blockquote>
             <div className="mt-4 flex flex-wrap gap-2">{assessment.intake.symptoms.map((symptom) => <span key={symptom} className="rounded-full bg-muted px-2.5 py-1 text-xs">{t.symptom[symptom as keyof typeof t.symptom] ?? symptom}</span>)}</div>
           </section>
         </div>
 
         <aside className="space-y-5">
-          <section className="rounded-xl border border-border bg-card p-5"><SeveritySpine severity={assessment.severity} /></section>
+          <section className="rounded-xl border border-border bg-card p-5"><SeveritySpine severity={assessment.severity} /><p className="mt-4 border-t border-border pt-3 text-sm text-muted-foreground">{t.ai.confidence}: <span className="font-medium text-foreground">{{ high: t.ai.confidenceHigh, medium: t.ai.confidenceMedium, low: t.ai.confidenceLow }[confidenceBand(assessment.confidence)]}</span></p></section>
           {assessment.recommendedSpecialties.length > 0 && <section className="rounded-xl border border-border bg-card p-5"><h2 className="font-heading font-semibold">{t.triage.recommendedSpecialties}</h2><div className="mt-3 space-y-2">{assessment.recommendedSpecialties.map((item) => <Link key={item} href={`/doctors?specialty=${item}&triage=${assessment.id}`} className="flex items-center justify-between rounded-lg bg-muted px-3 py-2 text-sm hover:bg-accent">{t.specialty[item]}<ArrowRight className="size-4 text-muted-foreground" /></Link>)}</div></section>}
           {assessment.suggestedTests.length > 0 && <section className="rounded-xl border border-border bg-card p-5"><h2 className="font-heading font-semibold">{t.triage.suggestedTests}</h2><ul className="mt-3 space-y-2 text-sm text-muted-foreground">{assessment.suggestedTests.map((item) => <li key={item}>• {item}</li>)}</ul></section>}
           <p className="text-xs leading-relaxed text-muted-foreground">{t.ai.triageDisclaimer}</p>

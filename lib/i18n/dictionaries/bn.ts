@@ -450,6 +450,7 @@ export const bn: Dictionary = {
     open: "খুলুন",
     rejoin: "আবার যোগ দিন",
     viewSummary: "সারসংক্ষেপ দেখুন",
+    declinedNotice: "ডাক্তার এই অনুরোধ ফিরিয়ে দিয়েছেন: {reason}",
 
     chatPlaceholder: "একটি বার্তা লিখুন…",
     send: "পাঠান",
@@ -529,6 +530,8 @@ export const bn: Dictionary = {
     needMedicine: "অন্তত একটি ওষুধ যোগ করুন, বা কেন দরকার নেই তা পরামর্শে লিখুন।",
     useSuggestion: "এটি নিন",
     usedAll: "সব প্রস্তাব যোগ করা হয়েছে",
+    allergyConflict: "রেকর্ড করা অ্যালার্জি: {allergy}। লেখার আগে যাচাই করুন।",
+    nsaidInDengue: "সম্ভাব্য রোগের তালিকায় ডেঙ্গু আছে — NSAID এড়িয়ে চলুন।",
     applyAllSuggestions: "সব এআই প্রস্তাব যোগ করুন",
 
     viewTitle: "প্রেসক্রিপশন",

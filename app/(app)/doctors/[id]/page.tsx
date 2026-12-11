@@ -2,19 +2,22 @@
 
 import { ArrowLeft, Clock3, Languages, MapPin, Star } from "lucide-react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { LinkButton } from "@/components/link-button";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { useCreateConsultation, useDoctor } from "@/hooks/queries";
+import { useCreateConsultation, useDoctor, useTriage } from "@/hooks/queries";
 import { fill, formatMoney } from "@/lib/i18n";
 import { useLocale, useT } from "@/lib/i18n/provider";
 
 export default function DoctorDetailPage() {
   const t = useT(); const { locale } = useLocale(); const router = useRouter(); const params = useParams<{ id: string }>(); const search = useSearchParams();
-  const { data: doctor, isLoading } = useDoctor(params.id); const create = useCreateConsultation(); const triageId = search.get("triage") ?? undefined; const [complaint, setComplaint] = useState("");
+  const { data: doctor, isLoading } = useDoctor(params.id); const create = useCreateConsultation(); const triageId = search.get("triage") ?? undefined; const [complaint, setComplaint] = useState(""); const { data: triage } = useTriage(triageId);
+  // Arriving from a symptom check, the patient has already said what is wrong; don't make them say it twice.
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => { if (triage && !complaint) setComplaint(triage.intake.description.slice(0, 280)); }, [triage]); // eslint-disable-line react-hooks/exhaustive-deps
   if (isLoading) return <div className="h-72 animate-pulse rounded-xl bg-muted" />;
   if (!doctor) return <div className="space-y-4"><h1 className="font-heading text-2xl font-semibold">{t.errors.notFound}</h1><LinkButton href="/doctors">{t.common.back}</LinkButton></div>;
   const submit = () => { if (!complaint.trim()) return; create.mutate({ doctorId: doctor.id, triageId, chiefComplaint: complaint.trim() }, { onSuccess: (consultation) => { toast.success(fill(t.doctors.requestSent, { doctor: `Dr. ${doctor.name}` })); router.push(`/consultations/${consultation.id}`); } }); };

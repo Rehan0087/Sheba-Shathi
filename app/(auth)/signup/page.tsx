@@ -11,6 +11,20 @@ import { useSignup } from "@/hooks/queries";
 import { useT } from "@/lib/i18n/provider";
 import type { Role } from "@/lib/types";
 
+/** Bangla digits typed on a Bangla keyboard are still a valid number. */
+function toAsciiDigits(value: string): string {
+  return value.replace(/[০-৯]/g, (digit) => String(digit.charCodeAt(0) - 0x09e6));
+}
+
+/** A Bangladeshi mobile number: 01[3-9] and eight more digits, with or without +88. */
+function normalizeBdPhone(value: string): string | null {
+  const digits = toAsciiDigits(value).replace(/[\s-]/g, "");
+  const match = digits.match(/^(?:\+?88)?(01[3-9]\d{8})$/);
+  return match ? match[1] : null;
+}
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 export default function SignupPage() {
   const t = useT();
   const router = useRouter();
@@ -18,6 +32,7 @@ export default function SignupPage() {
 
   const [role, setRole] = useState<Role>("patient");
   const [form, setForm] = useState({ name: "", email: "", phone: "", password: "" });
+  const [errors, setErrors] = useState<Partial<Record<keyof typeof form, string>>>({});
 
   const set = (key: keyof typeof form) => (event: React.ChangeEvent<HTMLInputElement>) =>
     setForm((prev) => ({ ...prev, [key]: event.target.value }));
@@ -30,11 +45,20 @@ export default function SignupPage() {
       </div>
 
       <form
+        noValidate
         className="space-y-4"
         onSubmit={(event) => {
           event.preventDefault();
+          const phone = normalizeBdPhone(form.phone);
+          const next: typeof errors = {};
+          if (!form.name.trim()) next.name = t.errors.required;
+          if (!phone) next.phone = t.errors.invalidPhone;
+          if (!EMAIL_PATTERN.test(form.email.trim())) next.email = t.errors.invalidEmail;
+          if (form.password.length < 8) next.password = t.errors.passwordShort;
+          setErrors(next);
+          if (Object.keys(next).length > 0) return;
           signup.mutate(
-            { ...form, role },
+            { ...form, name: form.name.trim(), email: form.email.trim(), phone: phone!, role },
             { onSuccess: () => router.replace(role === "patient" ? "/profile" : "/dashboard") },
           );
         }}
@@ -46,7 +70,8 @@ export default function SignupPage() {
 
         <div className="space-y-1.5">
           <Label htmlFor="name">{t.auth.name}</Label>
-          <Input id="name" autoComplete="name" value={form.name} onChange={set("name")} required />
+          <Input id="name" autoComplete="name" value={form.name} onChange={set("name")} aria-invalid={Boolean(errors.name)} required />
+          {errors.name && <p className="text-xs text-destructive">{errors.name}</p>}
         </div>
 
         <div className="space-y-1.5">
@@ -58,8 +83,10 @@ export default function SignupPage() {
             placeholder={t.auth.identifierPlaceholder}
             value={form.phone}
             onChange={set("phone")}
+            aria-invalid={Boolean(errors.phone)}
             required
           />
+          {errors.phone && <p className="text-xs text-destructive">{errors.phone}</p>}
         </div>
 
         <div className="space-y-1.5">
@@ -70,8 +97,10 @@ export default function SignupPage() {
             autoComplete="email"
             value={form.email}
             onChange={set("email")}
+            aria-invalid={Boolean(errors.email)}
             required
           />
+          {errors.email && <p className="text-xs text-destructive">{errors.email}</p>}
         </div>
 
         <div className="space-y-1.5">
@@ -85,7 +114,7 @@ export default function SignupPage() {
             onChange={set("password")}
             required
           />
-          <p className="text-xs text-muted-foreground">{t.errors.passwordShort}</p>
+          <p className={`text-xs ${errors.password ? "text-destructive" : "text-muted-foreground"}`}>{t.errors.passwordShort}</p>
         </div>
 
         {signup.isError && (
