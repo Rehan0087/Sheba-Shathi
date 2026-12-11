@@ -462,6 +462,7 @@ export const en = {
     open: "Open",
     rejoin: "Rejoin",
     viewSummary: "View summary",
+    declinedNotice: "The doctor declined this request: {reason}",
 
     chatPlaceholder: "Write a message…",
     send: "Send",
@@ -541,6 +542,8 @@ export const en = {
     needMedicine: "Add at least one medicine, or write advice explaining why none is needed.",
     useSuggestion: "Use this",
     usedAll: "All suggestions added",
+    allergyConflict: "Recorded allergy: {allergy}. Check before prescribing.",
+    nsaidInDengue: "Dengue is in the differential — avoid NSAIDs.",
     applyAllSuggestions: "Add all AI suggestions",
 
     viewTitle: "Prescription",
